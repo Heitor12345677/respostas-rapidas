@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Motor de Prompts — Respostas Rápidas</title>
+<style>
+  :root {
+    --bg: #05070D;
+    --panel: #0D111C;
+    --panel-2: #121726;
+    --border: #1F2740;
+    --text: #E7ECFB;
+    --muted: #8B93B0;
+    --blue: #0A84FF;
+    --purple: #7B2FF7;
+    --cyan: #00E5FF;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(circle at 20% -10%, #101a33 0%, var(--bg) 45%);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  header {
+    padding: 32px 24px 16px;
+    text-align: center;
+  }
+  header h1 {
+    margin: 0 0 6px;
+    font-size: 1.6rem;
+    background: linear-gradient(90deg, var(--cyan), var(--blue), var(--purple));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    font-weight: 800;
+  }
+  header p { color: var(--muted); margin: 0; font-size: 0.95rem; }
+
+  main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 20px 80px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+
+  section {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px 22px;
+  }
+  section h2 {
+    margin: 0 0 4px;
+    font-size: 1.1rem;
+    color: var(--cyan);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  section .desc {
+    color: var(--muted);
+    font-size: 0.85rem;
+    margin: 0 0 16px;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+  }
+  label {
+    display: block;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  select, input[type=text] {
+    width: 100%;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 0.9rem;
+  }
+  select:focus, input:focus { outline: 1px solid var(--blue); }
+
+  .output {
+    margin-top: 18px;
+    background: var(--panel-2);
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  button.copy {
+    margin-top: 12px;
+    background: linear-gradient(90deg, var(--blue), var(--purple));
+    border: none;
+    color: #fff;
+    padding: 9px 16px;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 0.82rem;
+    cursor: pointer;
+  }
+  button.copy:hover { filter: brightness(1.1); }
+  button.copy.small { padding: 6px 12px; font-size: 0.75rem; margin-top: 0; }
+  button.copy.ghost {
+    background: transparent;
+    border: 1px solid var(--border);
+  }
+
+  .pillars {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .pillar-btn {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    cursor: pointer;
+  }
+  .pillar-btn.active {
+    color: #fff;
+    border-color: var(--cyan);
+    background: rgba(0, 229, 255, 0.12);
+  }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 14px;
+  }
+  .card {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .card .tag {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--cyan);
+  }
+  .card .hook {
+    font-weight: 700;
+    font-size: 0.9rem;
+  }
+  .card .prompt-text {
+    font-family: ui-monospace, monospace;
+    font-size: 0.75rem;
+    color: var(--muted);
+    line-height: 1.4;
+    max-height: 90px;
+    overflow: hidden;
+  }
+  .card .actions { display: flex; gap: 8px; margin-top: auto; }
+
+  .swatches { display: flex; gap: 12px; flex-wrap: wrap; }
+  .swatch {
+    width: 96px;
+    text-align: center;
+    cursor: pointer;
+  }
+  .swatch .box {
+    height: 56px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    margin-bottom: 6px;
+  }
+  .swatch .hex { font-size: 0.72rem; color: var(--muted); font-family: monospace; }
+
+  .checklist { display: flex; flex-direction: column; gap: 10px; }
+  .checklist label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--text);
+    font-size: 0.88rem;
+    cursor: pointer;
+  }
+  .checklist input { width: auto; }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--panel-2);
+    border: 1px solid var(--cyan);
+    color: var(--text);
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  footer { text-align: center; color: var(--muted); font-size: 0.75rem; padding: 20px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Motor de Prompts — Respostas Rápidas</h1>
+  <p>Geração de imagens para Instagram no nicho de IA &amp; Tecnologia</p>
+</header>
+
+<main>
+
+  <section>
+    <h2>🎛️ Construtor de prompt</h2>
+    <p class="desc">Escolha as variáveis e o prompt final é montado a partir do template mestre, pronto para colar no Midjourney, Flux ou Ideogram.</p>
+    <div class="grid" id="builder-fields"></div>
+    <div class="output" id="builder-output"></div>
+    <button class="copy" id="copy-builder">Copiar prompt</button>
+  </section>
+
+  <section>
+    <h2>🚫 Negative prompt</h2>
+    <p class="desc">Cole junto no campo de negative prompt do gerador para evitar os erros mais comuns.</p>
+    <div class="output" id="negative-output"></div>
+    <button class="copy" id="copy-negative">Copiar negative prompt</button>
+  </section>
+
+  <section>
+    <h2>🗣️ Gerador de gancho / legenda</h2>
+    <p class="desc">Preencha o tema (e opcionalmente uma porcentagem) para gerar as 6 fórmulas de headline prontas para a faixa de texto.</p>
+    <div class="grid">
+      <div>
+        <label for="tema">Tema / fato</label>
+        <input type="text" id="tema" placeholder="ex: já cria imagens realistas">
+      </div>
+      <div>
+        <label for="pct">Porcentagem (opcional)</label>
+        <input type="text" id="pct" placeholder="ex: 87">
+      </div>
+    </div>
+    <div class="output" id="hooks-output"></div>
+  </section>
+
+  <section>
+    <h2>📚 Banco de prompts prontos</h2>
+    <p class="desc">15 prompts organizados por pilar de conteúdo. Clique em um pilar para filtrar.</p>
+    <div class="pillars" id="pillar-filters"></div>
+    <div class="cards" id="prompt-cards"></div>
+  </section>
+
+  <section>
+    <h2>🎨 Paleta da marca</h2>
+    <p class="desc">Clique em uma cor para copiar o hex.</p>
+    <div class="swatches" id="palette"></div>
+  </section>
+
+  <section>
+    <h2>✅ Checklist antes de postar</h2>
+    <div class="checklist" id="checklist"></div>
+  </section>
+
+</main>
+
+<footer>Baseado em <code>content/instagram-prompt-engine.md</code></footer>
+<div class="toast" id="toast">Copiado!</div>
+
+<script>
+const VARS = {
+  SUJEITO_PRINCIPAL: ["robô humanoide", "cientista da computação", "silhueta de programador", "cérebro digital", "satélite", "hacker encapuzado", "criança olhando para um holograma", "Alan Turing estilizado", "Ada Lovelace estilizada", "IA generativa antropomorfizada"],
+  ACAO_OU_POSE: ["olhando para a câmera", "de costas observando uma cidade neon", "com as mãos tocando uma tela holográfica", "em pé diante de um servidor gigante", "caminhando entre feixes de dados"],
+  AMBIENTE: ["datacenter escuro", "laboratório futurista", "cidade cyberpunk à noite", "sala de servidores com luzes azuis", "espaço sideral com constelação de dados"],
+  PALETA_DE_COR: ["azul-elétrico e preto", "roxo-neon e magenta", "ciano e âmbar"],
+  ELEMENTO_TECH_SIMBOLICO: ["circuitos brilhantes", "código binário flutuante", "rede neural iluminada", "linhas de dados", "holograma de interrogação"]
+};
+
+const FIELD_LABELS = {
+  SUJEITO_PRINCIPAL: "Sujeito principal",
+  ACAO_OU_POSE: "Ação / pose",
+  AMBIENTE: "Ambiente",
+  PALETA_DE_COR: "Paleta de cor",
+  ELEMENTO_TECH_SIMBOLICO: "Elemento tech simbólico"
+};
+
+const NEGATIVE_PROMPT = "cartoon, flat lighting, overexposed, low detail, plastic skin, text artifacts, watermark, extra fingers, generic stock photo look, cluttered background, oversaturated, low contrast, blurry face, logo distortion";
+
+const HOOK_TEMPLATES = [
+  t => `VOCÊ SABIA QUE A IA ${t.tema || "[FATO SURPREENDENTE]"}?`,
+  t => `${t.pct || "[X]"}% DAS PESSOAS ERRAM ESSA PERGUNTA DE TECNOLOGIA`,
+  t => `ISSO QUE A INTELIGÊNCIA ARTIFICIAL JÁ CONSEGUE FAZER: ${t.tema || "[TEMA]"}`,
+  () => `O ERRO QUE ATÉ PROGRAMADOR SÊNIOR COMETE`,
+  t => `A HISTÓRIA QUE NINGUÉM CONTA SOBRE ${t.tema ? t.tema.toUpperCase() : "[TEMA TECH]"}`,
+  () => `RESPONDA EM 10 SEGUNDOS: [PERGUNTA DO QUIZ]`
+];
+
+const PROMPTS = [
+  { pillar: "Curiosidade IA", hook: "A IA JÁ CONSEGUE LER SUA MENTE?", prompt: "Humanoid robot face half-covered in glowing blue circuitry, close-up, dark datacenter background, cinematic rim light" },
+  { pillar: "Grandes nomes", hook: "O HOMEM QUE INVENTOU O COMPUTADOR MODERNO", prompt: "Stylized cinematic portrait of Alan Turing silhouette merging into binary code, teal and black grade, dramatic side light" },
+  { pillar: "História da internet", hook: "ASSIM COMEÇOU A INTERNET NO BRASIL", prompt: "Old CRT monitor glowing in a dark room, dial-up cables, nostalgic blue neon light, cinematic dust particles" },
+  { pillar: "Robôs & ficção científica", hook: "O FUTURO JÁ CHEGOU (E VOCÊ NÃO PERCEBEU)", prompt: "Humanoid robot standing in rain-soaked neon cyberpunk street, back view, reflections on wet asphalt" },
+  { pillar: "Cibersegurança", hook: "COMO HACKERS INVADEM SEM VOCÊ PERCEBER", prompt: "Hooded figure silhouette in front of multiple glowing red and blue monitors, dark room, high contrast" },
+  { pillar: "Cérebro x IA", hook: "SEU CÉREBRO É MAIS RÁPIDO QUE UMA IA?", prompt: "Split composition: human brain on one side dissolving into glowing neural network circuitry on the other, symmetrical" },
+  { pillar: "Espaço & tech", hook: "A TECNOLOGIA QUE LEVOU O HOMEM À LUA", prompt: "Astronaut silhouette facing a giant holographic Earth data map, deep space background, cinematic blue glow" },
+  { pillar: "Códigos & programação", hook: "O CÓDIGO QUE MUDOU A HISTÓRIA DA TECNOLOGIA", prompt: "Close-up of hands typing on a mechanical keyboard, lines of glowing code reflected on glasses, dark moody office" },
+  { pillar: "Gadgets icônicos", hook: "VOCÊ LEMBRA DESSE CELULAR?", prompt: "Vintage first-generation smartphone glowing on a dark pedestal, museum spotlight, dramatic shadow" },
+  { pillar: "Mitos sobre IA", hook: "O MAIOR MITO SOBRE INTELIGÊNCIA ARTIFICIAL", prompt: "Human hand and robotic hand almost touching, Michelangelo-style composition, blue and gold cinematic light" },
+  { pillar: "Futuro & previsões", hook: "COMO SERÁ A TECNOLOGIA EM 2050", prompt: "Futuristic city skyline with flying vehicles and holographic ads, night, cyberpunk color grade" },
+  { pillar: "Deep learning visualizado", hook: "É ASSIM QUE UMA IA 'PENSA'", prompt: "Abstract glowing neural network sphere floating in dark void, particles of light, macro photography style" },
+  { pillar: "Ética & IA", hook: "ATÉ ONDE A IA PODE IR?", prompt: "Robot hand holding a human silhouette figure gently, dramatic chiaroscuro lighting, contemplative mood" },
+  { pillar: "Erros comuns", hook: "O ERRO DE TECNOLOGIA QUE TODO MUNDO JÁ COMETEU", prompt: "Close-up of a red error symbol glitching on a dark screen, digital distortion effect, cinematic blue backlight" },
+  { pillar: "Quiz-bait direto", hook: "VOCÊ ACERTA ESSA PERGUNTA SOBRE TECNOLOGIA?", prompt: "Glowing neon question mark made of circuit lines floating above an open hand, dark background, dramatic spotlight" }
+];
+
+const PALETTE = [
+  { name: "Primária", hex: "#0A84FF" },
+  { name: "Secundária", hex: "#7B2FF7" },
+  { name: "Destaque", hex: "#00E5FF" },
+  { name: "Base", hex: "#05070D" }
+];
+
+const CHECKLIST = [
+  "Paleta bate com a identidade (azul/roxo/ciano sobre preto)?",
+  "Espaço negativo no terço inferior preservado?",
+  "Gancho tem menos de 8 palavras e cria curiosidade genuína?",
+  "Elemento tech simbólico está nítido em miniatura (teste no feed)?",
+  "CTA \"responda o quiz\" presente?",
+  "Selo/logo no mesmo canto de sempre?",
+  "Formato 4:5 para feed / 9:16 para Reels-Stories?"
+];
+
+const MASTER_TEMPLATE = (v) => `Cinematic editorial photo, ${v.SUJEITO_PRINCIPAL} ${v.ACAO_OU_POSE}, set in ${v.AMBIENTE}, dramatic ${v.PALETA_DE_COR} lighting, high contrast, deep shadows, rim light, subtle 35mm film grain, hyper-detailed, ${v.ELEMENTO_TECH_SIMBOLICO} integrated into the scene, shallow depth of field, cinematic color grade, moody atmosphere, photorealistic, ultra sharp focus, 8k, vertical portrait composition, negative space at the bottom third for text overlay
+--ar 4:5 --v 6.0 --style raw --q 2`;
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg || 'Copiado!';
+  t.classList.add('show');
+  clearTimeout(showToast._timer);
+  showToast._timer = setTimeout(() => t.classList.remove('show'), 1600);
+}
+
+function copyText(text, label) {
+  navigator.clipboard.writeText(text).then(() => showToast(label || 'Copiado!'));
+}
+
+const currentSelection = {};
+function buildFields() {
+  const container = document.getElementById('builder-fields');
+  Object.keys(VARS).forEach(key => {
+    currentSelection[key] = VARS[key][0];
+    const wrap = document.createElement('div');
+    const label = document.createElement('label');
+    label.textContent = FIELD_LABELS[key];
+    const select = document.createElement('select');
+    VARS[key].forEach(opt => {
+      const o = document.createElement('option');
+      o.value = opt; o.textContent = opt;
+      select.appendChild(o);
+    });
+    select.addEventListener('change', () => {
+      currentSelection[key] = select.value;
+      renderBuilderOutput();
+    });
+    wrap.appendChild(label);
+    wrap.appendChild(select);
+    container.appendChild(wrap);
+  });
+}
+
+function renderBuilderOutput() {
+  document.getElementById('builder-output').textContent = MASTER_TEMPLATE(currentSelection);
+}
+
+function renderNegative() {
+  document.getElementById('negative-output').textContent = NEGATIVE_PROMPT;
+}
+
+function renderHooks() {
+  const tema = document.getElementById('tema').value.trim();
+  const pct = document.getElementById('pct').value.trim();
+  const lines = HOOK_TEMPLATES.map(fn => fn({ tema, pct })).join('\n');
+  document.getElementById('hooks-output').textContent = lines;
+}
+
+function renderPromptCards(filter) {
+  const container = document.getElementById('prompt-cards');
+  container.innerHTML = '';
+  PROMPTS.filter(p => !filter || p.pillar === filter).forEach(p => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `
+      <div class="tag">${p.pillar}</div>
+      <div class="hook">${p.hook}</div>
+      <div class="prompt-text">${p.prompt}</div>
+      <div class="actions">
+        <button class="copy small">Copiar prompt</button>
+        <button class="copy small ghost">Copiar gancho</button>
+      </div>
+    `;
+    card.querySelector('.copy:not(.ghost)').addEventListener('click', () => copyText(p.prompt, 'Prompt copiado!'));
+    card.querySelector('.copy.ghost').addEventListener('click', () => copyText(p.hook, 'Gancho copiado!'));
+    container.appendChild(card);
+  });
+}
+
+function buildPillarFilters() {
+  const container = document.getElementById('pillar-filters');
+  const pillars = ['Todos', ...new Set(PROMPTS.map(p => p.pillar))];
+  pillars.forEach(pillar => {
+    const btn = document.createElement('button');
+    btn.className = 'pillar-btn' + (pillar === 'Todos' ? ' active' : '');
+    btn.textContent = pillar;
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.pillar-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderPromptCards(pillar === 'Todos' ? null : pillar);
+    });
+    container.appendChild(btn);
+  });
+}
+
+function buildPalette() {
+  const container = document.getElementById('palette');
+  PALETTE.forEach(c => {
+    const div = document.createElement('div');
+    div.className = 'swatch';
+    div.innerHTML = `<div class="box" style="background:${c.hex}"></div><div class="hex">${c.name}<br>${c.hex}</div>`;
+    div.addEventListener('click', () => copyText(c.hex, `${c.hex} copiado!`));
+    container.appendChild(div);
+  });
+}
+
+function buildChecklist() {
+  const container = document.getElementById('checklist');
+  CHECKLIST.forEach((item, i) => {
+    const label = document.createElement('label');
+    label.innerHTML = `<input type="checkbox" id="chk-${i}"> ${item}`;
+    container.appendChild(label);
+  });
+}
+
+document.getElementById('copy-builder').addEventListener('click', () => copyText(document.getElementById('builder-output').textContent, 'Prompt copiado!'));
+document.getElementById('copy-negative').addEventListener('click', () => copyText(NEGATIVE_PROMPT, 'Negative prompt copiado!'));
+document.getElementById('tema').addEventListener('input', renderHooks);
+document.getElementById('pct').addEventListener('input', renderHooks);
+
+buildFields();
+renderBuilderOutput();
+renderNegative();
+renderHooks();
+buildPillarFilters();
+renderPromptCards(null);
+buildPalette();
+buildChecklist();
+</script>
+
+</body>
+</html>
